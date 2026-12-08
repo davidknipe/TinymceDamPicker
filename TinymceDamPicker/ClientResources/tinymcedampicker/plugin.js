@@ -14,6 +14,17 @@ tinyMCE.PluginManager.add("tinymcedampicker", (editor, url) => {
         float: ''
     };
 
+    // The DAM library picker popup opened by this editor instance. Selection messages are only
+    // accepted from this window, so other editors and unrelated postMessage traffic are ignored.
+    var pickerOrigin = "https://cmp.optimizely.com";
+    var popup = null;
+
+    // This plugin uses its own popup window name rather than 'Library'. The default Optimizely DAM
+    // integration (e.g. the image field's DAM button) opens a window named 'Library' too, and
+    // window.open() reuses an existing window with the same name, so sharing it would let a
+    // selection made for the integration's picker satisfy this plugin's source check.
+    var pickerWindowName = "TinymceDamPicker";
+
     var getUiUrl = function () {
         var uiBaseUrl = window.location.protocol;
         uiBaseUrl += "//";
@@ -201,6 +212,22 @@ tinyMCE.PluginManager.add("tinymcedampicker", (editor, url) => {
         }
     };
 
+    // Stop listening for a picker selection on behalf of this editor.
+    const stopListening = () => {
+        window.removeEventListener("message", onMessage);
+        popup = null;
+    };
+
+    // Only act on a selection posted by the picker popup this editor opened, then stop listening.
+    const onMessage = (event) => {
+        if (event.origin !== pickerOrigin) return;
+        if (event.source !== popup) return;
+        if (!Array.isArray(event.data)) return;
+
+        stopListening();
+        handleChoose(event);
+    };
+
     var updateButton = function (button) {
         var selectedElement = editor.selection.getNode();
 
@@ -246,9 +273,16 @@ tinyMCE.PluginManager.add("tinymcedampicker", (editor, url) => {
             multiSelect: false
         };
         const encodedOptions = window.btoa(JSON.stringify(options));
-        window.open(`https://cmp.optimizely.com/cloud/library-picker?pickerOptions=${encodedOptions}`, 'Library', 'popup');
-        window.addEventListener("message", handleChoose, false);
+
+        // Clear any listener left behind by an earlier picker from this editor that was closed without a selection
+        window.removeEventListener("message", onMessage);
+
+        popup = window.open(`${pickerOrigin}/cloud/library-picker?pickerOptions=${encodedOptions}`, pickerWindowName, 'popup');
+        window.addEventListener("message", onMessage);
     }
+
+    // Don't leave a listener behind if this editor is destroyed while the picker is open
+    editor.on("remove", stopListening);
 
     editor.ui.registry.addIcon('library-icon', '<svg height="24" width="24" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 15.84 15.84"><path fill="#444" d="M3.48,13.06a.64.64,0,0,1-.64-.64v-9a.64.64,0,1,1,1.27,0v9A.64.64,0,0,1,3.48,13.06Z"></path><path fill="#444" d="M6.65,13.06A.64.64,0,0,1,6,12.42v-9a.64.64,0,1,1,1.27,0v9A.64.64,0,0,1,6.65,13.06Z"></path><path fill="#444" d="M12.36,12.79a.64.64,0,0,1-.6-.42L8.69,3.91a.64.64,0,0,1,1.2-.44L13,11.93a.64.64,0,0,1-.38.82A.54.54,0,0,1,12.36,12.79Z"></path></svg>');
 
