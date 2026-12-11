@@ -2,6 +2,7 @@
   "sdk": {
      "version": "6.0.100",
      "architecture": "x64",
-     "rollForward": "minor"
+     "rollForward": "latestMajor",
+     "allowPrerelease": false
   }
 }
