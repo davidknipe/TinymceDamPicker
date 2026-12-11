@@ -33,6 +33,8 @@ services.AddDamSelectButton();
 
  | Version | Details                                                                             |
  |:--------|:------------------------------------------------------------------------------------|
+ | 1.3.2   | Bug fix: Prevent duplicate dialogs when using multiple editors or DAM fields.       |
+ |         | Thanks for the contribution antonysmith-mandogroup!                                 |
  | 1.3.1   | Support custom anti-forgery token header name and update TinyMCE depedency version  |
  | 1.3.0   | Refactor to allow for easier TinyMCE dependency version updates                     |
  | 1.2.6   | Adding support for EPiServer.CMS.TinyMce 5.0                                        | 
